@@ -1,5 +1,6 @@
 mod deck;
 mod render;
+mod status;
 mod tray;
 use anyhow::{Context, Result, bail};
 use helldeck::{
@@ -7,9 +8,12 @@ use helldeck::{
     platform::{Config, bindings},
     ui::{Page, Panel, Tile},
 };
-const HELP: &str = "HellDeck — Helldivers 2 / Elgato MK.2\n  helldeck run [home-arrows|ctrl-wasd]   start paused\n  helldeck doctor                       inspect deck (stop run first)\n  helldeck catalog                      list ID, type and code\n  helldeck layout [missions]            print a panel\n  helldeck preview OUTPUT.png [missions] render a panel\n  helldeck dry-run ID [preset]          print keys; no input\n  helldeck recognize CROPPED_ROW.png    match four slots offline\nFirst Sync: focus game, press SYNC, drag tightly around your four selected icons.";
+const HELP: &str = "HellDeck — Helldivers 2 / Elgato MK.2\n  helldeck run [home-arrows|ctrl-wasd]   start paused\n  helldeck status --json               read live panel state without opening HID\n  helldeck doctor                       inspect deck (stop run first)\n  helldeck catalog                      list ID, type and code\n  helldeck layout [missions]            print a panel\n  helldeck preview OUTPUT.png [missions] render a panel\n  helldeck dry-run ID [preset]          print keys; no input\n  helldeck recognize CROPPED_ROW.png    match four slots offline\nFirst Sync: focus game, press SYNC, drag tightly around your four selected icons.";
 fn main() -> Result<()> {
     let a: Vec<_> = std::env::args().skip(1).collect();
+    if a == ["status", "--json"] {
+        return status::print();
+    }
     let cat = Catalog::load()?;
     match a.first().map(String::as_str) {
         None | Some("--help" | "-h" | "help") => println!("{HELP}\nBy {}", tray::CREDIT),

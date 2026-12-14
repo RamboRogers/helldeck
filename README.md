@@ -48,7 +48,10 @@ sudo pacman -S --needed hyprland grim slurp coreutils systemd-libs desktop-file-
 **Prebuilt x86-64 release (fastest)** — grabs the [latest release](https://github.com/RamboRogers/helldeck/releases/latest) with `target/release/helldeck` ready to run:
 
 ```sh
-curl -fL https://github.com/RamboRogers/helldeck/releases/latest/download/helldeck-0.1.0-x86_64-linux.tar.gz | tar -xz && cd helldeck-0.1.0-x86_64-linux
+base=https://github.com/RamboRogers/helldeck/releases/download/v0.2.0
+name=helldeck-0.2.0-x86_64-linux
+curl -fLO "$base/$name.tar.gz" && curl -fLO "$base/$name.tar.gz.sha256" &&
+  sha256sum -c "$name.tar.gz.sha256" && tar -xzf "$name.tar.gz" && cd "$name"
 ```
 
 **Or build from source** (offline-ready, crates vendored in `vendor/`):
@@ -90,12 +93,34 @@ Install the desktop entry and start the background service:
 
 ```sh
 ./tools/install-desktop
-./desktop/helldeck-launch
+~/.local/bin/helldeck-launch
 ```
 
 - On **Omarchy**, press **Super + Space**, type **HellDeck**, and pick the gold command pod.
 - There's no app window — HellDeck lives on your Stream Deck and in the system tray. Quit from the tray or run `systemctl --user stop helldeck.service`.
-- Keep the project folder where it is after running `install-desktop` (the launcher symlinks into it).
+- The installer copies the runtime into `$XDG_DATA_HOME/helldeck/app` (normally `~/.local/share/helldeck/app`) and links both commands into `~/.local/bin`. You can move the source or extracted folder afterward.
+- To upgrade, stop the service first and run the new installer. It migrates existing HellDeck desktop links.
+
+### Optional Omarchy bar widget
+
+With HellDeck 0.2.0 installed, add [HellDeck for Omarchy](https://github.com/RamboRogers/omarchy-helldeck) to see deck status, game focus and your four slots.
+
+```sh
+omarchy plugin add https://github.com/RamboRogers/omarchy-helldeck --enable
+```
+
+Run `~/.local/bin/helldeck status --json` to inspect the same read-only snapshot. The controller serves the current loadout and physical arm state over a local Unix socket in `$XDG_RUNTIME_DIR`. An unavailable controller returns false flags and four blank slots. Only the physical deck can arm input.
+
+### Removal
+
+If installed, remove the widget with `omarchy plugin remove io.github.ramborogers.helldeck`. Then stop HellDeck if running and remove the managed desktop files.
+
+```sh
+systemctl --user stop helldeck.service
+"${XDG_DATA_HOME:-$HOME/.local/share}/helldeck/app/tools/uninstall-desktop"
+```
+
+This preserves saved data and system permissions. If you installed the optional udev rule yourself, review and remove that rule separately when no longer needed.
 
 ---
 
@@ -176,3 +201,7 @@ Tap **Arm** on the bottom-right key:
 HellDeck is an independent fan project by **Matthew Rogers** ([@matthewrogers](https://x.com/matthewrogers)). Not affiliated with Arrowhead, Sony, or Elgato. Check the game's rules before using macros.
 
 Community icon artists and stratagem code tables are credited in [`assets/SOURCES.md`](assets/SOURCES.md). For bug reports, include `./target/release/helldeck --version`, your compositor, deck model, and the failing command.
+
+## License
+
+Original HellDeck code is licensed under [Apache 2.0](LICENSE). See [third-party notices](THIRD_PARTY.md) for dependency licenses and artwork attribution.

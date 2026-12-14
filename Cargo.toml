@@ -1,6 +1,7 @@
 [package]
 name = "helldeck"
-version = "0.1.0"
+version = "0.2.0"
+license = "Apache-2.0"
 edition = "2024"
 authors = ["Matthew Rogers"]
 description = "A Stream Deck stratagem panel for Helldivers 2 by Matthew Rogers (@matthewrogers)."

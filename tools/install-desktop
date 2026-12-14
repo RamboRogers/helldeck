@@ -1,19 +1,61 @@
 #!/bin/sh
-# User-scoped launcher + themed icons. Do not replace other apps' files.
+# User-scoped desktop integration and CLI. The source tree can be removed afterward.
 set -eu
 root=$(dirname "$(dirname "$(realpath "$0")")")
 data=${XDG_DATA_HOME:-"$HOME/.local/share"}
+app="$data/helldeck/app"
 bin="$HOME/.local/bin"
-link() {
-    if [ -L "$2" ] && [ "$(readlink "$2")" = "$1" ]; then return; fi
-    if [ -L "$2" ] || [ -e "$2" ]; then printf 'Refusing to overwrite %s\n' "$2" >&2; exit 1; fi
-    mkdir -p "$(dirname "$2")"; ln -s "$1" "$2"
-}
-test -x "$root/target/release/helldeck" || { printf 'Build with cargo build --release --locked first.\n' >&2; exit 1; }
+marker="$app/.helldeck-install"
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+[ -x "$root/target/release/helldeck" ] || fail 'Build with cargo build --release --frozen first.'
 desktop-file-validate "$root/desktop/helldeck.desktop"
-link "$root/desktop/helldeck-launch" "$bin/helldeck-launch"
-link "$root/assets/brand/helldeck.svg" "$data/icons/hicolor/scalable/apps/helldeck.svg"
-link "$root/assets/brand/helldeck-64.png" "$data/icons/hicolor/64x64/apps/helldeck.png"
-link "$root/desktop/helldeck.desktop" "$data/applications/helldeck.desktop"
+if [ -L "$app" ] || { [ -e "$app" ] && [ ! -f "$marker" ]; }; then
+    fail "Refusing to overwrite $app"
+fi
+
+# Only migrate links created by HellDeck's original source-tree installer.
+legacy="$root"
+if [ -L "$bin/helldeck-launch" ]; then
+    old=$(readlink "$bin/helldeck-launch")
+    case "$old" in
+        /*/desktop/helldeck-launch)
+            candidate=${old%/desktop/helldeck-launch}
+            if [ -f "$candidate/Cargo.toml" ] && grep -qx 'name = "helldeck"' "$candidate/Cargo.toml"; then
+                legacy="$candidate"
+            fi ;;
+    esac
+fi
+links() {
+    "$1" target/release/helldeck "$bin/helldeck"
+    "$1" desktop/helldeck-launch "$bin/helldeck-launch"
+    "$1" assets/brand/helldeck.svg "$data/icons/hicolor/scalable/apps/helldeck.svg"
+    "$1" assets/brand/helldeck-64.png "$data/icons/hicolor/64x64/apps/helldeck.png"
+    "$1" desktop/helldeck.desktop "$data/applications/helldeck.desktop"
+}
+check() {
+    if [ -L "$2" ]; then
+        dest=$(readlink "$2")
+        [ "$dest" = "$app/$1" ] || [ "$dest" = "$legacy/$1" ] || fail "Refusing to overwrite $2"
+    elif [ -e "$2" ]; then
+        fail "Refusing to overwrite $2"
+    fi
+}
+link() {
+    mkdir -p "$(dirname "$2")"
+    check "$1" "$2"
+    ln -sfnT "$app/$1" "$2"
+}
+links check
+mkdir -p "$app"
+touch "$marker"
+# Replace individual managed files without touching user data or truncating
+# a running executable. GNU install removes the previous inode before copying.
+for file in target/release/helldeck desktop/helldeck-launch tools/uninstall-desktop; do
+    install -DTm755 "$root/$file" "$app/$file"
+done
+for file in assets/brand/helldeck.svg assets/brand/helldeck-64.png desktop/helldeck.desktop LICENSE NOTICE THIRD_PARTY.md; do
+    install -DTm644 "$root/$file" "$app/$file"
+done
+links link
 update-desktop-database "$data/applications"
 if command -v gtk-update-icon-cache >/dev/null; then gtk-update-icon-cache -qt -f "$data/icons/hicolor"; fi

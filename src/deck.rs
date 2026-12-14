@@ -229,6 +229,9 @@ pub fn run(c: &Catalog, preset: Option<&str>) -> Result<()> {
         let mut scan: Option<thread::JoinHandle<Scan>> = None;
         let mut last_focus = Instant::now();
         draw(&d, c, &p, &mut last)?;
+        let status = crate::status::Server::bind(&dir)
+            .map_err(|e| eprintln!("Live status unavailable: {e}"))
+            .ok();
         eprintln!(
             "MK.2: 15 keys written; paused. SYNC = equipped row; MISSIONS = objective calls."
         );
@@ -309,6 +312,9 @@ pub fn run(c: &Catalog, preset: Option<&str>) -> Result<()> {
                 "Armed"
             });
             draw(&d, c, &p, &mut last)?;
+            if let Some(server) = &status {
+                server.poll(&p, c);
+            }
             let events = match reader.read(Some(Duration::from_millis(15))) {
                 Ok(ev) => ev,
                 Err(e) => {

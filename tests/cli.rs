@@ -27,3 +27,22 @@ fn mission_catalog_includes_verified_codes() {
         );
     }
 }
+
+#[test]
+fn status_is_offline_after_controller_crash() {
+    let dir = tempfile::tempdir().unwrap();
+    drop(std::os::unix::net::UnixListener::bind(dir.path().join("helldeck-status.sock")).unwrap());
+    let out = Command::new(env!("CARGO_BIN_EXE_helldeck"))
+        .args(["status", "--json"])
+        .env("XDG_RUNTIME_DIR", dir.path())
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&out.stdout).unwrap(),
+        serde_json::json!({
+            "running":false, "connected":false, "armed":false, "focused":false,
+            "loadout":["", "", "", ""]
+        })
+    );
+}

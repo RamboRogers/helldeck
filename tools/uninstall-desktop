@@ -1,0 +1,29 @@
+#!/bin/sh
+# Remove only links pointing into our managed tree. Never remove profiles or rules.
+set -eu
+data=${XDG_DATA_HOME:-"$HOME/.local/share"}
+app="$data/helldeck/app"
+bin="$HOME/.local/bin"
+[ ! -L "$app" ] && [ -f "$app/.helldeck-install" ] || exit 0
+unlink_owned() {
+    if [ -L "$2" ] && [ "$(readlink "$2")" = "$app/$1" ]; then
+        rm -- "$2"
+    fi
+}
+unlink_owned target/release/helldeck "$bin/helldeck"
+unlink_owned desktop/helldeck-launch "$bin/helldeck-launch"
+unlink_owned assets/brand/helldeck.svg "$data/icons/hicolor/scalable/apps/helldeck.svg"
+unlink_owned assets/brand/helldeck-64.png "$data/icons/hicolor/64x64/apps/helldeck.png"
+unlink_owned desktop/helldeck.desktop "$data/applications/helldeck.desktop"
+(
+    cd "$app"
+    rm -f target/release/helldeck desktop/helldeck-launch desktop/helldeck.desktop \
+        assets/brand/helldeck.svg assets/brand/helldeck-64.png LICENSE NOTICE THIRD_PARTY.md \
+        tools/uninstall-desktop .helldeck-install
+    rmdir target/release target desktop assets/brand assets tools 2>/dev/null || :
+)
+rmdir "$app" "$data/helldeck" 2>/dev/null || :
+if [ -d "$data/applications" ]; then update-desktop-database "$data/applications"; fi
+if command -v gtk-update-icon-cache >/dev/null && [ -d "$data/icons/hicolor" ]; then
+    gtk-update-icon-cache -qt -f "$data/icons/hicolor"
+fi

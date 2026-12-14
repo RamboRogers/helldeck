@@ -1,0 +1,37 @@
+#!/bin/sh
+# Exercise installation in an isolated home with a disposable binary.
+set -eu
+root=$(dirname "$(dirname "$(realpath "$0")")")
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export HOME="$tmp/home with spaces" XDG_DATA_HOME="$tmp/data with spaces"
+bin="$HOME/.local/bin"
+app="$XDG_DATA_HOME/helldeck/app"
+mkdir -p "$bin" "$tmp/src/target/release" "$tmp/src/tools"
+cd "$tmp/src"
+cp -r "$root/desktop" "$root/assets" "$root/Cargo.toml" "$root/LICENSE" "$root/NOTICE" "$root/THIRD_PARTY.md" .
+cp "$root/tools/install-desktop" "$root/tools/uninstall-desktop" tools/
+cp /usr/bin/true target/release/helldeck
+touch "$bin/helldeck"
+if tools/install-desktop 2>/dev/null; then exit 1; fi
+[ ! -e "$app" ]
+rm "$bin/helldeck"
+# Simulate the old source-tree symlinks.
+ln -s "$PWD/desktop/helldeck-launch" "$bin/helldeck-launch"
+tools/install-desktop
+touch "$XDG_DATA_HOME/helldeck/keep"
+tools/install-desktop
+cd "$tmp"
+mv src gone
+"$bin/helldeck"
+[ -x "$bin/helldeck-launch" ]
+[ -f "$XDG_DATA_HOME/applications/helldeck.desktop" ]
+ln -sfn /usr/bin/false "$bin/helldeck"
+"$app/tools/uninstall-desktop"
+[ "$(readlink "$bin/helldeck")" = /usr/bin/false ]
+[ ! -L "$bin/helldeck-launch" ]
+[ ! -L "$XDG_DATA_HOME/applications/helldeck.desktop" ]
+[ ! -e "$app" ]
+[ -f "$XDG_DATA_HOME/helldeck/keep" ]
+gone/tools/uninstall-desktop
+echo "Desktop install, upgrade and uninstall passed."
