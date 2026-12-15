@@ -10,9 +10,21 @@ HellDeck turns an **Elgato Stream Deck MK.2** into a physical Helldivers 2 strat
 
 By **Matthew Rogers** · [@matthewrogers on X](https://x.com/matthewrogers)
 
-[What it does](#what-it-does) · [Setup](#setup) · [First dive](#first-dive) · [Troubleshooting](#troubleshooting) · [Advanced](#advanced)
+[Quick start](#quick-start) · [What it does](#what-it-does) · [Setup](#setup) · [First dive](#first-dive) · [Troubleshooting](#troubleshooting) · [Advanced](#advanced)
 
 ---
+
+## Quick start
+
+After [setup](#setup), check your [in-game bindings](#1-match-your-in-game-bindings) and leave the deck paused while you sync.
+
+1. **Show your four equipped stratagems** in Helldivers 2. Keep the game focused and tap **Sync** (top right on the Stream Deck).
+2. When the deck says **DRAG ROW**, draw **one tight box around ONLY your four stratagem icons**. Drag from the top-left corner of the first icon to the bottom-right corner of the fourth. Include all four icons in full. Leave out names, boosters, teammates’ rows and the rest of the loadout screen.
+3. **Check the top row** on the deck. If [Review](#4-fixing-a-missed-icon-edit--teach) opens, correct any missed slots and tap **Apply**. Once the row matches your loadout, tap **Arm** (bottom right).
+
+**Next dive:** HellDeck saves the box automatically, even if the icons need review. The box survives restarts. When you change stratagems, show the same row and tap **Sync** again. It scans the new icons without asking you to draw another box.
+
+**Need to redraw the box?** Tap **Set Row** (bottom row, second from the left) if the HUD moves, the game resolution changes or you selected the wrong area. **Edit** changes individual slots by hand and leaves the box alone.
 
 ## What it does
 
@@ -45,19 +57,24 @@ sudo pacman -S --needed hyprland grim slurp coreutils systemd-libs desktop-file-
 
 ### 2. Download or build
 
-**Prebuilt x86-64 release (fastest)** — grabs the [latest release](https://github.com/RamboRogers/helldeck/releases/latest) with `target/release/helldeck` ready to run:
+**Build from source for the Omarchy widget.** This checks out [the exact 0.2.0 source](https://github.com/RamboRogers/helldeck/tree/ce4b4428a142c317a2c5272825a5ec8edcb605e3) and builds offline using the vendored crates.
+
+```sh
+git clone --no-checkout https://github.com/RamboRogers/helldeck.git helldeck &&
+  cd helldeck &&
+  git checkout --detach ce4b4428a142c317a2c5272825a5ec8edcb605e3 &&
+  cargo build --release --frozen
+```
+
+**Prebuilt x86-64 alternative.** In a fresh directory, verify the archive against the SHA-256 pinned here before extracting it. Stop if the check fails.
 
 ```sh
 base=https://github.com/RamboRogers/helldeck/releases/download/v0.2.0
 name=helldeck-0.2.0-x86_64-linux
-curl -fLO "$base/$name.tar.gz" && curl -fLO "$base/$name.tar.gz.sha256" &&
-  sha256sum -c "$name.tar.gz.sha256" && tar -xzf "$name.tar.gz" && cd "$name"
-```
-
-**Or build from source** (offline-ready, crates vendored in `vendor/`):
-
-```sh
-git clone https://github.com/RamboRogers/helldeck.git && cd helldeck && cargo build --release --frozen
+digest=8ae57ec4be74dcc8f552a797a25bedfc62df2fb427f3ee329520df54de77fbe3
+curl -fLO "$base/$name.tar.gz" &&
+  echo "$digest  $name.tar.gz" | sha256sum -c - &&
+  tar -xzf "$name.tar.gz" && cd "$name"
 ```
 
 ### 3. Check your deck & permissions
@@ -134,9 +151,7 @@ Prefer **Left Ctrl (Hold) + WASD**? Set `"preset": "ctrl-wasd"` in `~/.config/he
 
 ### 2. Sync your loadout
 
-1. Open your loadout or mission screen so your 4 equipped icons are visible.
-2. Tap **Sync** on the deck and drag a tight box around just those 4 icons (leave out names, boosters, and teammates).
-3. Your top row updates automatically. Future syncs reuse that box — tap **Set Row** if you move your HUD or change resolution (`Esc` cancels).
+Tap **Sync** with your four equipped icons visible. **DRAG ROW** means you need to [select the four icons](#quick-start). **SCANNING** means HellDeck is already using your saved box. To replace it, tap **Set Row**. Press **Esc** while selecting to keep the previous box.
 
 ### 3. Arm and drop
 
@@ -150,7 +165,7 @@ Tap **Arm** on the bottom-right key:
 
 - **Quick swap:** Tap **Edit** anytime to set any slot by hand.
 - **Review screen:** If Sync hits a blank slot, tie, or duplicate, it opens **Review**. Tap a slot to pick the right icon, then hit **Apply** (or **Use Found** to keep just the recognized slots for this session without overwriting your saved profile).
-- **Teach it:** Fixed a stubborn icon in Review? Hit **Teach** instead of **Apply** to save a local fingerprint for the slots you picked (no screenshots saved). To clear learned fingerprints, stop HellDeck and delete `~/.config/helldeck/hud-v1.json`.
+- **Teach** helps HellDeck recognize an icon. You don’t need it to save the capture box. Fixed a stubborn icon in Review? Hit **Teach** instead of **Apply** to save a local fingerprint for the slots you picked (no screenshots saved). To clear learned fingerprints, stop HellDeck and delete `~/.config/helldeck/hud-v1.json`.
 
 ---
 
